@@ -10,25 +10,26 @@
 | `postgres` | PostgreSQL 16 | 아니요 |
 
 - 엔진 레포는 고치지 않습니다. 서버 레포 옆에 클론해 두면 `deploy/engine.Dockerfile`이 그 소스로 이미지를 만듭니다.
+- 엔진은 `engine_main.py`로 시작합니다. 워커마다 사전을 먼저 읽고 요청을 받습니다 (안 그러면 재시작 직후 채점이 몰릴 때 메모리가 치솟아 워커가 죽음).
 - 동국체 폰트와 정답 획 사전은 git에 없어서 `deploy/engine-data/`에 따로 둡니다 (컨테이너에 붙임).
-- 프론트는 따로 배포합니다 (Vercel 등). 프론트의 `VITE_API_BASE_URL`을 `https://<API_DOMAIN>`으로.
+- 프론트는 따로 배포합니다 (Netlify `https://hangeul-seodang.netlify.app`). 프론트의 `VITE_API_BASE_URL`을 `https://<API_DOMAIN>`으로.
 
 ## 1. 서버 준비 (오라클 클라우드 무료)
 
-1. 인스턴스: **Ampere A1 (ARM)**, Ubuntu 22.04 이상, 2 OCPU · 12GB 이상 권장 (무료 한도 4 OCPU · 24GB).
+1. 인스턴스: **Ampere A1 (ARM)**, Ubuntu 24.04, 2 OCPU · 12GB (2026년부터 무료 한도 합계. 4 OCPU · 24GB로 만들면 안 됨).
    AMD 1GB 무료 인스턴스는 엔진(numpy·scipy) + 자바 + DB를 같이 올리기에 메모리가 모자랍니다.
 2. 공인 IP 고정: 인스턴스 → 연결된 VNIC → IP 주소 → 예약된 공인 IP.
 3. 포트 열기 (두 군데 다):
    - 콘솔: VCN → 보안 목록 → 수신 규칙에 TCP 80, 443 (소스 `0.0.0.0/0`).
    - 서버 안 방화벽 (오라클 우분투는 iptables가 기본으로 막음):
      ```bash
-     sudo iptables -I INPUT 6 -m state --state NEW -p tcp --dport 80 -j ACCEPT
-     sudo iptables -I INPUT 6 -m state --state NEW -p tcp --dport 443 -j ACCEPT
+     N=$(sudo iptables -L INPUT --line-numbers -n | awk '$2=="REJECT"{print $1; exit}')
+     sudo iptables -I INPUT "${N:-1}" -p tcp -m multiport --dports 80,443 -m state --state NEW -j ACCEPT
      sudo netfilter-persistent save
      ```
-4. 도커 설치:
+4. 도커 설치 (방화벽 저장 뒤에):
    ```bash
-   curl -fsSL https://get.docker.com | sudo sh
+   sudo apt-get install -y docker.io docker-compose-v2 docker-buildx
    sudo usermod -aG docker $USER   # 다시 로그인
    ```
 
@@ -36,7 +37,7 @@
 
 ```bash
 mkdir -p ~/kingsejong && cd ~/kingsejong
-git clone https://github.com/kingsejong-hangeul-seodang/kingsejong-server.git
+git clone -b main https://github.com/kingsejong-hangeul-seodang/kingsejong-server.git
 git clone https://github.com/kingsejong-hangeul-seodang/Python-correction-engine.git
 cd kingsejong-server/deploy
 cp .env.example .env
@@ -46,8 +47,8 @@ cp .env.example .env
 
 | 값 | 넣을 것 |
 | --- | --- |
-| `API_DOMAIN` | 도메인이 없으면 공인 IP로 `152-67-1-2.sslip.io` (점을 `-`로). 인증서가 자동으로 나옵니다 |
-| `CORS_ALLOWED_ORIGINS` | 프론트 주소 (예: `https://kingsejong.vercel.app`). 여러 개면 쉼표 |
+| `API_DOMAIN` | `api.movingun.shop`. DNS가 아직이면 공인 IP로 `152-67-1-2.sslip.io` (점을 `-`로). 인증서는 자동 |
+| `CORS_ALLOWED_ORIGINS` | 프론트 주소 `https://hangeul-seodang.netlify.app`. 여러 개면 쉼표 |
 | `DB_PASSWORD`, `JWT_SECRET`, `ADMIN_KEY` | 무작위 값 |
 | `GEMINI_API_KEY` | 엔진 팀에게 받기. 킹세종 말풍선과 글자 2차 읽기용. 없으면 정해 둔 말풍선, 엔진 인식만 |
 | `LLM_READ` | `on`이면 애매한 칸의 손글씨 그림을 Gemini에게 다시 읽힘 (그림이 Google로 감, 무료 등급은 서비스 개선에 쓰일 수 있음). 싫으면 `off` |
@@ -64,6 +65,7 @@ cp .env.example .env
    ```bash
    scp -r DONGGUK-UNIVERSITY ubuntu@<IP>:~/kingsejong/kingsejong-server/deploy/engine-data/extracted/
    # → deploy/engine-data/extracted/DONGGUK-UNIVERSITY/composed_all.json 이 있어야 함
+   # 엔진이 뜰 때 읽는 건 composed_all.json 하나뿐이라, 이 파일만 받았으면 이것만 올려도 됨
    ```
    이때는 아래 스크립트를 돌리지 않습니다 (추출을 다시 하면 받은 재료를 덮어씀).
 
@@ -99,7 +101,7 @@ scripts/create-accounts.sh 3 "시연"      # 시연 1~3
 
 | 할 일 | 명령 |
 | --- | --- |
-| 최신 코드로 다시 배포 | `scripts/update.sh` (서버 `dev`, 엔진 `main`. `SERVER_BRANCH=main scripts/update.sh`) |
+| 최신 코드로 다시 배포 | `scripts/update.sh` (서버 `main`, 엔진 `main`. 헬스체크가 실패하면 직전 이미지로 되돌림). main push는 GitHub Actions `Deploy`가 자동으로 부름 |
 | 엔진 획 추출이 바뀜 | `scripts/engine-data.sh` |
 | DB 백업 | `scripts/backup-db.sh` (최근 14개). 매일: `crontab -e`에 `0 4 * * * ~/kingsejong/kingsejong-server/deploy/scripts/backup-db.sh` |
 | 로그 | `docker compose logs -f server` / `engine` / `caddy` |

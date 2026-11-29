@@ -8,10 +8,20 @@
 # =====================================================================
 name: kingsejong
 
+# 로그가 디스크를 다 먹지 않게 컨테이너마다 20MB x 5개까지만
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "20m"
+    max-file: "5"
+
+# mem_limit 합계 약 6.3GB. 오라클 무료 서버(12GB)에서 OS·이미지 빌드 몫을 남긴다
 services:
   postgres:
     image: postgres:16-alpine
     restart: unless-stopped
+    mem_limit: 1g
+    logging: *logging
     environment:
       POSTGRES_DB: ${DB_NAME:-kingsejong}
       POSTGRES_USER: ${DB_USER:-kingsejong}
@@ -33,6 +43,8 @@ services:
         engine: ${ENGINE_SRC:-../../Python-correction-engine}
     image: kingsejong-engine
     restart: unless-stopped
+    mem_limit: 3g
+    logging: *logging
     environment:
       ENGINE_VERSION: ${ENGINE_VERSION:-0.3.0}
       ENGINE_WORKERS: ${ENGINE_WORKERS:-2}
@@ -51,6 +63,8 @@ services:
       dockerfile: Dockerfile
     image: kingsejong-server
     restart: unless-stopped
+    mem_limit: 2g
+    logging: *logging
     depends_on:
       postgres:
         condition: service_healthy
@@ -79,6 +93,8 @@ services:
   caddy:
     image: caddy:2-alpine
     restart: unless-stopped
+    mem_limit: 256m
+    logging: *logging
     depends_on:
       - server
     ports:
