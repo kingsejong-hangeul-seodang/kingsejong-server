@@ -15,6 +15,14 @@ if [ ! -f "$FONT" ]; then
   exit 1
 fi
 
+DICT=engine-data/extracted/DONGGUK-UNIVERSITY/composed_all.json
+if [ -f "$DICT" ] && [ "${FORCE:-}" != "1" ]; then
+  echo "이미 사전이 있어요: deploy/$DICT" >&2
+  echo "엔진 팀에게 받은 폴더라면 이 스크립트를 돌리지 마세요 (손 조정 재료를 덮어써요)." >&2
+  echo "정말 새로 만들려면: FORCE=1 scripts/engine-data.sh" >&2
+  exit 1
+fi
+
 docker compose build engine
 docker compose run --rm --no-deps --user root engine sh -c \
   "python -m app.core.stroke_vectorizer.extract --hook-len 22 && python -m app.core.stroke_vectorizer.compose --all"

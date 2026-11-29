@@ -37,7 +37,10 @@ services:
       ENGINE_VERSION: ${ENGINE_VERSION:-0.3.0}
       ENGINE_WORKERS: ${ENGINE_WORKERS:-2}
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      LLM_MODEL: ${LLM_MODEL:-gemini-3.5-flash-lite}
       LLM_TIMEOUT_MS: ${LLM_TIMEOUT_MS:-5000}
+      LLM_READ: ${LLM_READ:-on}
+      LLM_READ_TIMEOUT_MS: ${LLM_READ_TIMEOUT_MS:-3000}
     volumes:
       # 정답 획 폰트(fonts/)와 사전(extracted/). scripts/engine-data.sh 로 만든다
       - ./engine-data:/app/data
@@ -60,6 +63,8 @@ services:
       DB_PASSWORD: ${DB_PASSWORD}
       JWT_SECRET: ${JWT_SECRET:?JWT_SECRET을 .env에 넣어 주세요 (32바이트 이상)}
       ENGINE_BASE_URL: http://engine:8000
+      # 엔진 채점 최악 = 판정(약 3초) + 2차 읽기(LLM_READ_TIMEOUT_MS) + 말풍선(LLM_TIMEOUT_MS). 그보다 넉넉히
+      APP_ENGINE_READ_TIMEOUT: ${ENGINE_READ_TIMEOUT:-15s}
       ADMIN_KEY: ${ADMIN_KEY:?ADMIN_KEY를 .env에 넣어 주세요 (32자 이상 무작위)}
       CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:?프론트 주소를 CORS_ALLOWED_ORIGINS에 넣어 주세요}
       JAVA_OPTS: ${JAVA_OPTS:--XX:MaxRAMPercentage=70 -XX:+ExitOnOutOfMemoryError}
