@@ -1,0 +1,3 @@
+# 기본 빌드 재료(deploy 폴더)에서는 engine_main.py 만 쓴다. 엔진 소스는 additional_contexts 로 받는다
+*
+!engine_main.py

@@ -23,6 +23,8 @@ spring:
   jackson:
     serialization:
       write-dates-as-timestamps: false   # ISO-8601 문자열
+    deserialization:
+      fail-on-unknown-properties: true   # 요청 필드 오타("stagee")를 조용히 무시하지 않고 422
     time-zone: Asia/Seoul                # 응답 시간은 +09:00 (API 명세)
 
 server:
@@ -49,6 +51,22 @@ management:
 app:
   cors:
     allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173}
+  jwt:
+    # 환경 변수 JWT_SECRET 필수 (32바이트 이상). 기본값은 local·test 프로필에만 있다
+    secret: ${JWT_SECRET}
+    ttl-days: 30
+  engine:
+    # 환경 변수 ENGINE_BASE_URL 필수. 기본값은 local·test 프로필에만 있다
+    base-url: ${ENGINE_BASE_URL}
+    connect-timeout: 2s
+    read-timeout: 10s
+    # 엔진 정답 획 사전을 만든 폰트 (응답의 font). 엔진이 동국체 사전으로 바꾸면 같이 바꾼다
+    reference-font: DONGGUK-UNIVERSITY
+  admin:
+    # 관리자 주소의 X-Admin-Key. 환경 변수 ADMIN_KEY 필수 (16자 이상). 기본값은 local·test 프로필에만 있다
+    key: ${ADMIN_KEY}
+  youtube:
+    base-url: https://www.youtube.com
 
 # =====================================================================
 # local — `docker compose up -d` 로 띄운 postgres 에 붙는다
@@ -73,6 +91,15 @@ logging:
   level:
     com.kingsejong: DEBUG
 
+app:
+  jwt:
+    secret: ${JWT_SECRET:kingsejong-local-dev-secret-key-0123456789}
+  engine:
+    # 로컬 엔진: 엔진 레포에서 .venv/bin/uvicorn app.main:app --port 8000
+    base-url: ${ENGINE_BASE_URL:http://localhost:8000}
+  admin:
+    key: ${ADMIN_KEY:kingsejong-local-admin-key}
+
 # =====================================================================
 # test — Testcontainers(@ServiceConnection)가 datasource 를 넣어 주므로 url 을 적지 않는다
 # =====================================================================
@@ -85,6 +112,17 @@ spring:
   jpa:
     hibernate:
       ddl-auto: create-drop
+
+app:
+  jwt:
+    secret: kingsejong-test-secret-key-0123456789abcdef
+  engine:
+    # 테스트는 실제 엔진을 부르지 않는다 (닫힌 포트). 판정이 필요한 테스트는 EngineClient를 가짜로 바꾼다
+    base-url: http://127.0.0.1:1
+  admin:
+    key: kingsejong-test-admin-key
+  youtube:
+    base-url: http://127.0.0.1:1
 
 # =====================================================================
 # prod — 배포 서버. 값은 전부 환경 변수로

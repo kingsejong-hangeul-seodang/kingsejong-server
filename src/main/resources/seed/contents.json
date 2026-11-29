@@ -1,0 +1,702 @@
+[
+  {
+    "key": "kpop-starlight",
+    "mode": "kpop",
+    "kind": "clip",
+    "title": "별빛 아래",
+    "source": "하늘빛 - 별빛 아래",
+    "youtubeVideoId": "VIDEO_ID_01",
+    "startSec": 62,
+    "endSec": 88,
+    "embeddable": true,
+    "situation": "밤바다를 걸으며 부르는 노래",
+    "lines": [
+      {
+        "text": "바다 위 별빛 아래",
+        "startSec": 70.5,
+        "endSec": 74.0,
+        "translation": "Under the starlight above the sea"
+      },
+      {
+        "text": "우리 함께 걸어요",
+        "startSec": 74.0,
+        "endSec": 78.0,
+        "translation": "Let's walk together"
+      }
+    ],
+    "tasks": [
+      {
+        "stage": "beginner",
+        "target": "바다",
+        "meaning": "sea"
+      },
+      {
+        "stage": "intermediate",
+        "target": "별빛 아래"
+      },
+      {
+        "stage": "advanced",
+        "target": "바다 위 별빛 아래"
+      }
+    ],
+    "taste": "artist-haneulbit"
+  },
+  {
+    "key": "kpop-missed-you",
+    "mode": "kpop",
+    "kind": "clip",
+    "title": "보고 싶었어",
+    "source": "달무리 - 보고 싶었어",
+    "youtubeVideoId": "VIDEO_ID_02",
+    "startSec": 30,
+    "endSec": 55,
+    "embeddable": true,
+    "situation": "오랜만에 만난 친구에게 건네는 말",
+    "lines": [
+      {
+        "text": "오늘 보고 싶었어",
+        "startSec": 38.0,
+        "endSec": 42.5,
+        "translation": "I missed you today"
+      }
+    ],
+    "tasks": [
+      {
+        "stage": "beginner",
+        "target": "오늘",
+        "meaning": "today"
+      },
+      {
+        "stage": "intermediate",
+        "target": "보고 싶었어"
+      },
+      {
+        "stage": "advanced",
+        "target": "오늘 보고 싶었어"
+      }
+    ],
+    "taste": "artist-dalmuri"
+  },
+  {
+    "key": "kdrama-seodang-spring-1",
+    "mode": "kdrama",
+    "kind": "clip",
+    "title": "서당의 봄",
+    "source": "서당의 봄 1화",
+    "youtubeVideoId": "VIDEO_ID_03",
+    "startSec": 300,
+    "endSec": 325,
+    "embeddable": true,
+    "situation": "전학 온 친구에게 처음 건네는 말",
+    "lines": [
+      {
+        "text": "오늘부터 우리는 친구",
+        "startSec": 310.0,
+        "endSec": 314.0,
+        "translation": "From today, we are friends"
+      }
+    ],
+    "tasks": [
+      {
+        "stage": "beginner",
+        "target": "친구",
+        "meaning": "friend"
+      },
+      {
+        "stage": "intermediate",
+        "target": "우리는 친구"
+      },
+      {
+        "stage": "advanced",
+        "target": "오늘부터 우리는 친구"
+      }
+    ],
+    "taste": "drama-seodang-spring"
+  },
+  {
+    "key": "basic-meal-1",
+    "mode": "basic",
+    "kind": "sentence",
+    "title": "식사 표현 1",
+    "tasks": [
+      {
+        "stage": "beginner",
+        "target": "밥",
+        "meaning": "rice, meal",
+        "title": "밥"
+      },
+      {
+        "stage": "intermediate",
+        "target": "잘 먹겠습니다"
+      },
+      {
+        "stage": "advanced",
+        "target": "잘 먹겠습니다"
+      }
+    ]
+  },
+  {
+    "key": "basic-travel-1",
+    "mode": "basic",
+    "kind": "sentence",
+    "title": "여행 표현 1",
+    "tasks": [
+      {
+        "stage": "beginner",
+        "target": "물",
+        "meaning": "water",
+        "title": "물"
+      },
+      {
+        "stage": "intermediate",
+        "target": "화장실은 어디예요?"
+      },
+      {
+        "stage": "advanced",
+        "target": "화장실은 어디예요?"
+      }
+    ]
+  },
+  {
+    "key": "basic-greeting-1",
+    "mode": "basic",
+    "kind": "sentence",
+    "title": "인사 표현 1",
+    "tasks": [
+      {
+        "stage": "beginner",
+        "target": "안녕",
+        "meaning": "hello",
+        "title": "안녕"
+      },
+      {
+        "stage": "intermediate",
+        "target": "만나서 반가워요"
+      },
+      {
+        "stage": "advanced",
+        "target": "처음 뵙겠습니다"
+      }
+    ]
+  },
+  {
+    "key": "jamo-giyeok",
+    "mode": "basic",
+    "kind": "jamo",
+    "title": "ㄱ · 기역",
+    "tasks": [
+      {
+        "stage": "beginner",
+        "target": "ㄱ",
+        "meaning": "giyeok"
+      }
+    ]
+  },
+  {
+    "key": "jamo-ssanggiyeok",
+    "mode": "basic",
+    "kind": "jamo",
+    "title": "ㄲ · 쌍기역",
+    "tasks": [
+      {
+        "stage": "beginner",
+        "target": "ㄲ",
+        "meaning": "ssanggiyeok"
+      }
+    ]
+  },
+  {
+    "key": "jamo-nieun",
+    "mode": "basic",
+    "kind": "jamo",
+    "title": "ㄴ · 니은",
+    "tasks": [
+      {
+        "stage": "beginner",
+        "target": "ㄴ",
+        "meaning": "nieun"
+      }
+    ]
+  },
+  {
+    "key": "jamo-digeut",
+    "mode": "basic",
+    "kind": "jamo",
+    "title": "ㄷ · 디귿",
+    "tasks": [
+      {
+        "stage": "beginner",
+        "target": "ㄷ",
+        "meaning": "digeut"
+      }
+    ]
+  },
+  {
+    "key": "jamo-ssangdigeut",
+    "mode": "basic",
+    "kind": "jamo",
+    "title": "ㄸ · 쌍디귿",
+    "tasks": [
+      {
+        "stage": "beginner",
+        "target": "ㄸ",
+        "meaning": "ssangdigeut"
+      }
+    ]
+  },
+  {
+    "key": "jamo-rieul",
+    "mode": "basic",
+    "kind": "jamo",
+    "title": "ㄹ · 리을",
+    "tasks": [
+      {
+        "stage": "beginner",
+        "target": "ㄹ",
+        "meaning": "rieul"
+      }
+    ]
+  },
+  {
+    "key": "jamo-mieum",
+    "mode": "basic",
+    "kind": "jamo",
+    "title": "ㅁ · 미음",
+    "tasks": [
+      {
+        "stage": "beginner",
+        "target": "ㅁ",
+        "meaning": "mieum"
+      }
+    ]
+  },
+  {
+    "key": "jamo-bieup",
+    "mode": "basic",
+    "kind": "jamo",
+    "title": "ㅂ · 비읍",
+    "tasks": [
+      {
+        "stage": "beginner",
+        "target": "ㅂ",
+        "meaning": "bieup"
+      }
+    ]
+  },
+  {
+    "key": "jamo-ssangbieup",
+    "mode": "basic",
+    "kind": "jamo",
+    "title": "ㅃ · 쌍비읍",
+    "tasks": [
+      {
+        "stage": "beginner",
+        "target": "ㅃ",
+        "meaning": "ssangbieup"
+      }
+    ]
+  },
+  {
+    "key": "jamo-siot",
+    "mode": "basic",
+    "kind": "jamo",
+    "title": "ㅅ · 시옷",
+    "tasks": [
+      {
+        "stage": "beginner",
+        "target": "ㅅ",
+        "meaning": "siot"
+      }
+    ]
+  },
+  {
+    "key": "jamo-ssangsiot",
+    "mode": "basic",
+    "kind": "jamo",
+    "title": "ㅆ · 쌍시옷",
+    "tasks": [
+      {
+        "stage": "beginner",
+        "target": "ㅆ",
+        "meaning": "ssangsiot"
+      }
+    ]
+  },
+  {
+    "key": "jamo-ieung",
+    "mode": "basic",
+    "kind": "jamo",
+    "title": "ㅇ · 이응",
+    "tasks": [
+      {
+        "stage": "beginner",
+        "target": "ㅇ",
+        "meaning": "ieung"
+      }
+    ]
+  },
+  {
+    "key": "jamo-jieut",
+    "mode": "basic",
+    "kind": "jamo",
+    "title": "ㅈ · 지읒",
+    "tasks": [
+      {
+        "stage": "beginner",
+        "target": "ㅈ",
+        "meaning": "jieut"
+      }
+    ]
+  },
+  {
+    "key": "jamo-ssangjieut",
+    "mode": "basic",
+    "kind": "jamo",
+    "title": "ㅉ · 쌍지읒",
+    "tasks": [
+      {
+        "stage": "beginner",
+        "target": "ㅉ",
+        "meaning": "ssangjieut"
+      }
+    ]
+  },
+  {
+    "key": "jamo-chieut",
+    "mode": "basic",
+    "kind": "jamo",
+    "title": "ㅊ · 치읓",
+    "tasks": [
+      {
+        "stage": "beginner",
+        "target": "ㅊ",
+        "meaning": "chieut"
+      }
+    ]
+  },
+  {
+    "key": "jamo-kieuk",
+    "mode": "basic",
+    "kind": "jamo",
+    "title": "ㅋ · 키읔",
+    "tasks": [
+      {
+        "stage": "beginner",
+        "target": "ㅋ",
+        "meaning": "kieuk"
+      }
+    ]
+  },
+  {
+    "key": "jamo-tieut",
+    "mode": "basic",
+    "kind": "jamo",
+    "title": "ㅌ · 티읕",
+    "tasks": [
+      {
+        "stage": "beginner",
+        "target": "ㅌ",
+        "meaning": "tieut"
+      }
+    ]
+  },
+  {
+    "key": "jamo-pieup",
+    "mode": "basic",
+    "kind": "jamo",
+    "title": "ㅍ · 피읖",
+    "tasks": [
+      {
+        "stage": "beginner",
+        "target": "ㅍ",
+        "meaning": "pieup"
+      }
+    ]
+  },
+  {
+    "key": "jamo-hieut",
+    "mode": "basic",
+    "kind": "jamo",
+    "title": "ㅎ · 히읗",
+    "tasks": [
+      {
+        "stage": "beginner",
+        "target": "ㅎ",
+        "meaning": "hieut"
+      }
+    ]
+  },
+  {
+    "key": "jamo-a",
+    "mode": "basic",
+    "kind": "jamo",
+    "title": "ㅏ · 아",
+    "tasks": [
+      {
+        "stage": "beginner",
+        "target": "ㅏ",
+        "meaning": "a"
+      }
+    ]
+  },
+  {
+    "key": "jamo-ae",
+    "mode": "basic",
+    "kind": "jamo",
+    "title": "ㅐ · 애",
+    "tasks": [
+      {
+        "stage": "beginner",
+        "target": "ㅐ",
+        "meaning": "ae"
+      }
+    ]
+  },
+  {
+    "key": "jamo-ya",
+    "mode": "basic",
+    "kind": "jamo",
+    "title": "ㅑ · 야",
+    "tasks": [
+      {
+        "stage": "beginner",
+        "target": "ㅑ",
+        "meaning": "ya"
+      }
+    ]
+  },
+  {
+    "key": "jamo-yae",
+    "mode": "basic",
+    "kind": "jamo",
+    "title": "ㅒ · 얘",
+    "tasks": [
+      {
+        "stage": "beginner",
+        "target": "ㅒ",
+        "meaning": "yae"
+      }
+    ]
+  },
+  {
+    "key": "jamo-eo",
+    "mode": "basic",
+    "kind": "jamo",
+    "title": "ㅓ · 어",
+    "tasks": [
+      {
+        "stage": "beginner",
+        "target": "ㅓ",
+        "meaning": "eo"
+      }
+    ]
+  },
+  {
+    "key": "jamo-e",
+    "mode": "basic",
+    "kind": "jamo",
+    "title": "ㅔ · 에",
+    "tasks": [
+      {
+        "stage": "beginner",
+        "target": "ㅔ",
+        "meaning": "e"
+      }
+    ]
+  },
+  {
+    "key": "jamo-yeo",
+    "mode": "basic",
+    "kind": "jamo",
+    "title": "ㅕ · 여",
+    "tasks": [
+      {
+        "stage": "beginner",
+        "target": "ㅕ",
+        "meaning": "yeo"
+      }
+    ]
+  },
+  {
+    "key": "jamo-ye",
+    "mode": "basic",
+    "kind": "jamo",
+    "title": "ㅖ · 예",
+    "tasks": [
+      {
+        "stage": "beginner",
+        "target": "ㅖ",
+        "meaning": "ye"
+      }
+    ]
+  },
+  {
+    "key": "jamo-o",
+    "mode": "basic",
+    "kind": "jamo",
+    "title": "ㅗ · 오",
+    "tasks": [
+      {
+        "stage": "beginner",
+        "target": "ㅗ",
+        "meaning": "o"
+      }
+    ]
+  },
+  {
+    "key": "jamo-wa",
+    "mode": "basic",
+    "kind": "jamo",
+    "title": "ㅘ · 와",
+    "tasks": [
+      {
+        "stage": "beginner",
+        "target": "ㅘ",
+        "meaning": "wa"
+      }
+    ]
+  },
+  {
+    "key": "jamo-wae",
+    "mode": "basic",
+    "kind": "jamo",
+    "title": "ㅙ · 왜",
+    "tasks": [
+      {
+        "stage": "beginner",
+        "target": "ㅙ",
+        "meaning": "wae"
+      }
+    ]
+  },
+  {
+    "key": "jamo-oe",
+    "mode": "basic",
+    "kind": "jamo",
+    "title": "ㅚ · 외",
+    "tasks": [
+      {
+        "stage": "beginner",
+        "target": "ㅚ",
+        "meaning": "oe"
+      }
+    ]
+  },
+  {
+    "key": "jamo-yo",
+    "mode": "basic",
+    "kind": "jamo",
+    "title": "ㅛ · 요",
+    "tasks": [
+      {
+        "stage": "beginner",
+        "target": "ㅛ",
+        "meaning": "yo"
+      }
+    ]
+  },
+  {
+    "key": "jamo-u",
+    "mode": "basic",
+    "kind": "jamo",
+    "title": "ㅜ · 우",
+    "tasks": [
+      {
+        "stage": "beginner",
+        "target": "ㅜ",
+        "meaning": "u"
+      }
+    ]
+  },
+  {
+    "key": "jamo-wo",
+    "mode": "basic",
+    "kind": "jamo",
+    "title": "ㅝ · 워",
+    "tasks": [
+      {
+        "stage": "beginner",
+        "target": "ㅝ",
+        "meaning": "wo"
+      }
+    ]
+  },
+  {
+    "key": "jamo-we",
+    "mode": "basic",
+    "kind": "jamo",
+    "title": "ㅞ · 웨",
+    "tasks": [
+      {
+        "stage": "beginner",
+        "target": "ㅞ",
+        "meaning": "we"
+      }
+    ]
+  },
+  {
+    "key": "jamo-wi",
+    "mode": "basic",
+    "kind": "jamo",
+    "title": "ㅟ · 위",
+    "tasks": [
+      {
+        "stage": "beginner",
+        "target": "ㅟ",
+        "meaning": "wi"
+      }
+    ]
+  },
+  {
+    "key": "jamo-yu",
+    "mode": "basic",
+    "kind": "jamo",
+    "title": "ㅠ · 유",
+    "tasks": [
+      {
+        "stage": "beginner",
+        "target": "ㅠ",
+        "meaning": "yu"
+      }
+    ]
+  },
+  {
+    "key": "jamo-eu",
+    "mode": "basic",
+    "kind": "jamo",
+    "title": "ㅡ · 으",
+    "tasks": [
+      {
+        "stage": "beginner",
+        "target": "ㅡ",
+        "meaning": "eu"
+      }
+    ]
+  },
+  {
+    "key": "jamo-ui",
+    "mode": "basic",
+    "kind": "jamo",
+    "title": "ㅢ · 의",
+    "tasks": [
+      {
+        "stage": "beginner",
+        "target": "ㅢ",
+        "meaning": "ui"
+      }
+    ]
+  },
+  {
+    "key": "jamo-i",
+    "mode": "basic",
+    "kind": "jamo",
+    "title": "ㅣ · 이",
+    "tasks": [
+      {
+        "stage": "beginner",
+        "target": "ㅣ",
+        "meaning": "i"
+      }
+    ]
+  }
+]

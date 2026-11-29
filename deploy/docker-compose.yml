@@ -1,0 +1,113 @@
+# =====================================================================
+# 킹세종 배포: DB + 교정 엔진 + 서버 + HTTPS(Caddy)를 한 대에 띄운다.
+#   cd deploy && cp .env.example .env && (값 채우기)
+#   docker compose up -d --build
+# 밖으로 열리는 건 Caddy(80, 443) 뿐. 엔진·DB는 안쪽 네트워크에서만 보인다.
+# 엔진 소스는 서버 레포 옆에 클론해 둔다 (ENGINE_SRC, 기본 ../../Python-correction-engine).
+# 자세한 순서는 README.md
+# =====================================================================
+name: kingsejong
+
+# 로그가 디스크를 다 먹지 않게 컨테이너마다 20MB x 5개까지만
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "20m"
+    max-file: "5"
+
+# mem_limit 합계 약 6.3GB. 오라클 무료 서버(12GB)에서 OS·이미지 빌드 몫을 남긴다
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    mem_limit: 1g
+    logging: *logging
+    environment:
+      POSTGRES_DB: ${DB_NAME:-kingsejong}
+      POSTGRES_USER: ${DB_USER:-kingsejong}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD를 .env에 넣어 주세요}
+      TZ: Asia/Seoul
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  engine:
+    build:
+      context: .
+      dockerfile: engine.Dockerfile
+      additional_contexts:
+        engine: ${ENGINE_SRC:-../../Python-correction-engine}
+    image: kingsejong-engine
+    restart: unless-stopped
+    mem_limit: 3g
+    logging: *logging
+    environment:
+      ENGINE_VERSION: ${ENGINE_VERSION:-0.3.0}
+      ENGINE_WORKERS: ${ENGINE_WORKERS:-2}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      LLM_MODEL: ${LLM_MODEL:-gemini-3.5-flash-lite}
+      LLM_TIMEOUT_MS: ${LLM_TIMEOUT_MS:-5000}
+      LLM_READ: ${LLM_READ:-on}
+      LLM_READ_TIMEOUT_MS: ${LLM_READ_TIMEOUT_MS:-3000}
+    volumes:
+      # 정답 획 폰트(fonts/)와 사전(extracted/). scripts/engine-data.sh 로 만든다
+      - ./engine-data:/app/data
+
+  server:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+    image: kingsejong-server
+    restart: unless-stopped
+    mem_limit: 2g
+    logging: *logging
+    depends_on:
+      postgres:
+        condition: service_healthy
+      engine:
+        condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      DB_URL: jdbc:postgresql://postgres:5432/${DB_NAME:-kingsejong}
+      DB_USER: ${DB_USER:-kingsejong}
+      DB_PASSWORD: ${DB_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET을 .env에 넣어 주세요 (32바이트 이상)}
+      ENGINE_BASE_URL: http://engine:8000
+      # 엔진 채점 최악 = 판정(약 3초) + 2차 읽기(LLM_READ_TIMEOUT_MS) + 말풍선(LLM_TIMEOUT_MS). 그보다 넉넉히
+      APP_ENGINE_READ_TIMEOUT: ${ENGINE_READ_TIMEOUT:-15s}
+      ADMIN_KEY: ${ADMIN_KEY:?ADMIN_KEY를 .env에 넣어 주세요 (32자 이상 무작위)}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:?프론트 주소를 CORS_ALLOWED_ORIGINS에 넣어 주세요}
+      JAVA_OPTS: ${JAVA_OPTS:--XX:MaxRAMPercentage=70 -XX:+ExitOnOutOfMemoryError}
+    healthcheck:
+      # 이미지에 curl이 없어도 되게 bash로 /api/v1/health 를 부른다
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8080 && printf 'GET /api/v1/health HTTP/1.0\\r\\n\\r\\n' >&3 && grep -q 'status' <&3"]
+      interval: 15s
+      timeout: 5s
+      start_period: 90s
+      retries: 5
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    mem_limit: 256m
+    logging: *logging
+    depends_on:
+      - server
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      API_DOMAIN: ${API_DOMAIN:?API_DOMAIN을 .env에 넣어 주세요 (예 152-67-1-2.sslip.io)}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
+volumes:
+  postgres_data:
+  caddy_data:
+  caddy_config:
