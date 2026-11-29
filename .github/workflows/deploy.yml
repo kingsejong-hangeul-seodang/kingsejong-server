@@ -1,0 +1,43 @@
+# main 에 push 된 커밋이 CI 를 통과하면 배포 서버에 SSH 로 들어가 deploy/scripts/update.sh 를 돌린다.
+# 교정 엔진만 바뀌었을 때는 Actions → Deploy → Run workflow 로 직접 실행한다 (엔진은 다른 레포라 자동으로 안 걸림).
+# 필요한 Secrets: OCI_HOST(서버 IP), OCI_SSH_KEY(배포 전용 개인키), OCI_KNOWN_HOSTS(ssh-keyscan 결과)
+# 자동 배포 스위치: Variables 의 DEPLOY_ENABLED=true (서버 준비가 끝난 뒤 켠다. 수동 실행은 스위치와 상관없음)
+# workflow_run 은 기본 브랜치(dev)에 있는 이 파일만 보고 동작한다.
+name: Deploy
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  deploy:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (vars.DEPLOY_ENABLED == 'true' &&
+       github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push' &&
+       github.event.workflow_run.head_repository.full_name == github.repository)
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Deploy over SSH
+        env:
+          HOST: ${{ secrets.OCI_HOST }}
+          SSH_KEY: ${{ secrets.OCI_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.OCI_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes -o ServerAliveInterval=30 "ubuntu@$HOST" \
+            '$HOME/kingsejong/kingsejong-server/deploy/scripts/update.sh'
