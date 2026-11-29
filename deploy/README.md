@@ -49,7 +49,10 @@ cp .env.example .env
 | `API_DOMAIN` | 도메인이 없으면 공인 IP로 `152-67-1-2.sslip.io` (점을 `-`로). 인증서가 자동으로 나옵니다 |
 | `CORS_ALLOWED_ORIGINS` | 프론트 주소 (예: `https://kingsejong.vercel.app`). 여러 개면 쉼표 |
 | `DB_PASSWORD`, `JWT_SECRET`, `ADMIN_KEY` | 무작위 값 |
-| `GEMINI_API_KEY` | 킹세종 말풍선용. 없으면 정해 둔 문장 |
+| `GEMINI_API_KEY` | 엔진 팀에게 받기. 킹세종 말풍선과 글자 2차 읽기용. 없으면 정해 둔 말풍선, 엔진 인식만 |
+| `LLM_READ` | `on`이면 애매한 칸의 손글씨 그림을 Gemini에게 다시 읽힘 (그림이 Google로 감, 무료 등급은 서비스 개선에 쓰일 수 있음). 싫으면 `off` |
+
+엔진 채점은 최악일 때 판정(약 3초) + 2차 읽기(3초) + 말풍선(5초)이라, 서버는 엔진을 15초까지 기다립니다 (`ENGINE_READ_TIMEOUT`). Gemini 대기 시간을 늘리면 이 값도 같이 늘립니다.
 
 ## 3. 정답 획 사전 (처음 한 번)
 
@@ -57,11 +60,17 @@ cp .env.example .env
    ```bash
    scp "DONGGUK UNIVERSITY.ttf" ubuntu@<IP>:~/kingsejong/kingsejong-server/deploy/engine-data/fonts/DONGGUK-UNIVERSITY.ttf
    ```
-2. 사전 만들기 (엔진 컨테이너 안에서 2~7분):
+2. 사전 올리기 — **엔진 팀에게 받은 폴더를 쓰는 걸 권장** (편집기로 손 조정한 `tweaks.json`은 그 컴퓨터에만 있음):
+   ```bash
+   scp -r DONGGUK-UNIVERSITY ubuntu@<IP>:~/kingsejong/kingsejong-server/deploy/engine-data/extracted/
+   # → deploy/engine-data/extracted/DONGGUK-UNIVERSITY/composed_all.json 이 있어야 함
+   ```
+   이때는 아래 스크립트를 돌리지 않습니다 (추출을 다시 하면 받은 재료를 덮어씀).
+
+   받은 폴더가 없을 때만 서버에서 새로 만듭니다 (엔진 컨테이너 안에서 2~7분, 손 조정 없음):
    ```bash
    scripts/engine-data.sh
    ```
-   노트북에 이미 만든 사전이 있으면 `Python-correction-engine/data/extracted/DONGGUK-UNIVERSITY` 폴더를 `deploy/engine-data/extracted/`에 올려도 됩니다.
 
 사전이 없으면 엔진이 정답 획을 못 찾아서 판정·획순 재생이 안 됩니다 (`REFERENCE_UNAVAILABLE`).
 
