@@ -122,8 +122,12 @@ scripts/create-accounts.sh 3 "시연"      # 시연 1~3
     -d '{"dryRun": true, "limit": 5}'
   # 채우기 (본문을 빼면 overwrite=false, limit=30, dryRun=false)
   curl -X POST https://<API_DOMAIN>/api/v1/admin/contents/translations -H "X-Admin-Key: $ADMIN_KEY"
+  # 다음 묶음: 앞 응답의 lastId를 afterId로 넘긴다. lastId가 null이면 끝
+  curl -X POST https://<API_DOMAIN>/api/v1/admin/contents/translations \
+    -H "X-Admin-Key: $ADMIN_KEY" -H "Content-Type: application/json" -d '{"afterId": 42}'
   ```
-  응답의 `contents`에 콘텐츠마다 채운 값이 나오니 눈으로 확인합니다. `failed`가 있으면 다시 부르면 그것만 다시 합니다 (`limit`개씩이라 많으면 여러 번).
+  콘텐츠 하나에 수 초 걸려서 한 번에 `limit`개(기본·최대 30)씩 합니다.
+  응답의 `contents`에 콘텐츠마다 채운 값이 나오니 눈으로 확인합니다. `failed`는 처음부터(afterId 없이) 다시 부르면 그것만 다시 합니다.
 - 이미 있는 값은 바꾸지 않습니다. 사람이 넣은 값까지 새로 만들려면 `"overwrite": true` (조심).
 - 키가 없으면 503을 돌려줍니다. 시드 콘텐츠도 채운 값이 서버를 다시 켜도 남습니다 (시드 JSON에 값이 없을 때).
 

@@ -1,5 +1,6 @@
 package com.kingsejong.domain.content.translate;
 
+import com.fasterxml.jackson.databind.JsonNode;
 import com.kingsejong.domain.content.entity.Content;
 import com.kingsejong.domain.content.repository.ContentRepository;
 import com.kingsejong.domain.content.seed.ContentSeeder;
@@ -123,9 +124,11 @@ class ContentTranslationTest extends IntegrationTest {
         when(geminiClient.isEnabled()).thenReturn(false);
         backfill(null)
                 .andExpect(status().isServiceUnavailable())
+                .andExpect(jsonPath("$.code").value("TRANSLATION_UNAVAILABLE"))
                 .andExpect(jsonPath("$.message").value(org.hamcrest.Matchers.containsString("GEMINI_API_KEY")));
         when(geminiClient.isEnabled()).thenReturn(true);
         backfill("{\"limit\":0}").andExpect(status().isUnprocessableEntity());
+        backfill("{\"limit\":31}").andExpect(status().isUnprocessableEntity());
     }
 
     @Test
@@ -184,6 +187,76 @@ class ContentTranslationTest extends IntegrationTest {
         flushAndClear();
         assertThat(contentRepository.findBySeedKey("kpop-starlight").orElseThrow()
                 .taskOf(Stage.INTERMEDIATE).orElseThrow().getMeaning()).isNull();
+    }
+
+    @Test
+    void afterId로_다음_페이지를_이어서_한다() throws Exception {
+        JsonNode first = json(backfill("{\"limit\":1,\"dryRun\":true}")
+                .andExpect(jsonPath("$.contents.length()").value(1)));
+        long lastId = first.get("lastId").asLong();
+        assertThat(first.at("/contents/0/contentId").asLong()).isEqualTo(lastId);
+
+        JsonNode second = json(backfill("{\"limit\":1,\"dryRun\":true,\"afterId\":" + lastId + "}")
+                .andExpect(jsonPath("$.contents.length()").value(1)));
+        assertThat(second.at("/contents/0/contentId").asLong()).isGreaterThan(lastId);
+
+        // overwrite도 같은 방식
+        long last = json(backfill("{\"overwrite\":true,\"dryRun\":true}")).get("lastId").asLong();
+        backfill("{\"overwrite\":true,\"dryRun\":true,\"afterId\":" + last + "}")
+                .andExpect(jsonPath("$.contents.length()").value(0))
+                .andExpect(jsonPath("$.lastId").isEmpty());
+    }
+
+    @Test
+    void Gemini를_기다리는_사이_값이_들어가면_그_칸은_건너뛰고_실제로_바꾼_칸만_센다() throws Exception {
+        when(geminiClient.translate(anyList(), anyList())).thenAnswer(inv -> {
+            List<String> lines = inv.getArgument(0);
+            List<String> targets = inv.getArgument(1);
+            if (targets.contains("보고 싶었어")) {
+                // 그 사이 사람이 중수·고수 뜻을 넣음
+                Content missed = contentRepository.findBySeedKey("kpop-missed-you").orElseThrow();
+                missed.taskOf(Stage.INTERMEDIATE).orElseThrow().fillMeaning("human: I missed you");
+                missed.taskOf(Stage.ADVANCED).orElseThrow().fillMeaning("human: I missed you today");
+            }
+            if (targets.contains("별빛 아래")) {
+                // 그 사이 고수 뜻만 들어감
+                contentRepository.findBySeedKey("kpop-starlight").orElseThrow()
+                        .taskOf(Stage.ADVANCED).orElseThrow().fillMeaning("human: under the starlight");
+            }
+            return Optional.of(new GeminiClient.Translation(lines.stream().map(l -> "EN:" + l).toList(),
+                    targets.stream().map(t -> "M:" + t).toList()));
+        });
+        backfill(null)
+                .andExpect(jsonPath("$.filled").value(2))
+                .andExpect(jsonPath("$.skipped").value(1))
+                .andExpect(jsonPath("$.contents[?(@.title == '보고 싶었어')].status").value("skipped"))
+                .andExpect(jsonPath("$.contents[?(@.title == '보고 싶었어')].filledMeanings").value(0))
+                .andExpect(jsonPath("$.contents[?(@.title == '별빛 아래')].status").value("filled"))
+                .andExpect(jsonPath("$.contents[?(@.title == '별빛 아래')].filledMeanings").value(1))
+                .andExpect(jsonPath("$.contents[?(@.title == '별빛 아래')].meanings[0].stage").value("intermediate"));
+        flushAndClear();
+        Content missed = contentRepository.findBySeedKey("kpop-missed-you").orElseThrow();
+        assertThat(missed.taskOf(Stage.INTERMEDIATE).orElseThrow().getMeaning()).isEqualTo("human: I missed you");
+        Content starlight = contentRepository.findBySeedKey("kpop-starlight").orElseThrow();
+        assertThat(starlight.taskOf(Stage.ADVANCED).orElseThrow().getMeaning()).isEqualTo("human: under the starlight");
+        assertThat(starlight.taskOf(Stage.INTERMEDIATE).orElseThrow().getMeaning()).isEqualTo("M:별빛 아래");
+    }
+
+    @Test
+    void 시드_쓸_글이_바뀌면_예전_뜻은_버린다() throws Exception {
+        // DB의 쓸 글을 시드와 다르게 바꿔 둔다 (시드 파일의 쓸 글이 바뀐 것과 같음)
+        contentRepository.findBySeedKey("kpop-starlight").orElseThrow()
+                .putTask(Stage.INTERMEDIATE, "별빛", "starlight", null);
+        flushAndClear();
+        contentSeeder.run(null);
+        flushAndClear();
+        Content starlight = contentRepository.findBySeedKey("kpop-starlight").orElseThrow();
+        assertThat(starlight.taskOf(Stage.INTERMEDIATE).orElseThrow().getTarget()).isEqualTo("별빛 아래");
+        assertThat(starlight.taskOf(Stage.INTERMEDIATE).orElseThrow().getMeaning()).isNull();
+    }
+
+    private JsonNode json(ResultActions result) throws Exception {
+        return objectMapper.readTree(result.andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
     }
 
     private ResultActions backfill(String body) throws Exception {

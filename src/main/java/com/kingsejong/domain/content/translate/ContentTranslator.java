@@ -89,15 +89,16 @@ public class ContentTranslator {
     }
 
     /**
-     * 보이는 K팝·K드라마 콘텐츠 중 번역·뜻이 빈 것(overwrite면 전부)을 limit개까지 차례로 채운다.
-     * Gemini 키가 없으면 아무것도 못 하므로 503.
+     * 보이는 K팝·K드라마 콘텐츠 중 번역·뜻이 빈 것(overwrite면 전부)을 id > afterId부터 limit개까지 차례로 채운다.
+     * 응답의 lastId를 다음 호출의 afterId로 넘기면 이어서 한다. Gemini 키가 없으면 아무것도 못 하므로 503.
      */
-    public TranslationBackfillResponse backfill(boolean overwrite, int limit, boolean dryRun) {
+    public TranslationBackfillResponse backfill(boolean overwrite, int limit, boolean dryRun, Long afterId) {
         if (!isEnabled()) {
-            throw new BusinessException(ErrorCode.ENGINE_UNAVAILABLE,
+            throw new BusinessException(ErrorCode.TRANSLATION_UNAVAILABLE,
                     "Gemini 키(GEMINI_API_KEY)가 서버에 없어서 번역할 수 없어요");
         }
-        List<Long> ids = contentRepository.findTranslationTargets(MODES, overwrite, PageRequest.of(0, limit));
+        List<Long> ids = contentRepository.findTranslationTargets(MODES, overwrite, afterId != null ? afterId : 0L,
+                PageRequest.of(0, limit));
         List<TranslationBackfillResponse.Item> items = new ArrayList<>();
         int filled = 0;
         int skipped = 0;
@@ -109,7 +110,14 @@ public class ContentTranslator {
                 continue;
             }
             // Gemini는 트랜잭션 밖에서 (콘텐츠 하나에 최대 수십 초)
-            Result result = fill(snapshot.lines(), snapshot.translations(), snapshot.targets(), snapshot.meanings(), overwrite);
+            Result translated = fill(snapshot.lines(), snapshot.translations(), snapshot.targets(), snapshot.meanings(), overwrite);
+            Result result = translated;
+            // 저장하면 실제로 바꾼 칸만 남긴다 (기다리는 사이 바뀐 칸은 빠짐)
+            if (!dryRun && translated.filledAny()) {
+                result = transactionTemplate.execute(tx -> contentRepository.findById(id)
+                        .map(content -> apply(content, snapshot, translated, overwrite))
+                        .orElse(new Result(translated.translations(), translated.meanings(), List.of(), List.of(), false)));
+            }
             String status;
             if (result.failed()) {
                 status = "failed";
@@ -120,33 +128,40 @@ public class ContentTranslator {
             } else {
                 status = "filled";
                 filled++;
-                if (!dryRun) {
-                    transactionTemplate.executeWithoutResult(tx -> contentRepository.findById(id)
-                            .ifPresent(content -> apply(content, snapshot, result, overwrite)));
-                }
             }
             items.add(item(id, snapshot, result, status));
         }
-        log.info("Translation backfill: {} filled, {} skipped, {} failed (dryRun={}, overwrite={})",
-                filled, skipped, failed, dryRun, overwrite);
-        return new TranslationBackfillResponse(dryRun, overwrite, filled, skipped, failed, items);
+        Long lastId = ids.isEmpty() ? null : ids.get(ids.size() - 1);
+        log.info("Translation backfill: {} filled, {} skipped, {} failed (dryRun={}, overwrite={}, lastId={})",
+                filled, skipped, failed, dryRun, overwrite, lastId);
+        return new TranslationBackfillResponse(dryRun, overwrite, filled, skipped, failed, lastId, items);
     }
 
-    /** 저장. Gemini를 기다리는 사이 콘텐츠가 바뀌었으면(줄·쓸 글이 다르거나 누가 값을 넣음) 그 칸은 건너뛴다. */
-    private static void apply(Content content, Snapshot snapshot, Result result, boolean overwrite) {
+    /**
+     * 저장. Gemini를 기다리는 사이 콘텐츠가 바뀌었으면(줄·쓸 글이 다르거나 누가 값을 넣음) 그 칸은 건너뛴다.
+     * 실제로 바꾼 칸만 담은 결과를 돌려준다.
+     */
+    private static Result apply(Content content, Snapshot snapshot, Result result, boolean overwrite) {
         List<ContentLine> lines = content.getLines();
+        List<Integer> appliedLines = new ArrayList<>();
         for (int i : result.filledLines()) {
             if (i < lines.size() && lines.get(i).getText().equals(snapshot.lines().get(i))
                     && (overwrite || isBlank(lines.get(i).getTranslation()))) {
                 lines.get(i).fillTranslation(result.translations().get(i));
+                appliedLines.add(i);
             }
         }
+        List<Stage> appliedMeanings = new ArrayList<>();
         for (Stage stage : result.filledMeanings()) {
             content.taskOf(stage)
                     .filter(task -> task.getTarget().equals(snapshot.targets().get(stage)))
                     .filter(task -> overwrite || isBlank(task.getMeaning()))
-                    .ifPresent(task -> task.fillMeaning(result.meanings().get(stage)));
+                    .ifPresent(task -> {
+                        task.fillMeaning(result.meanings().get(stage));
+                        appliedMeanings.add(stage);
+                    });
         }
+        return new Result(result.translations(), result.meanings(), appliedLines, appliedMeanings, false);
     }
 
     private static TranslationBackfillResponse.Item item(Long id, Snapshot snapshot, Result result, String status) {

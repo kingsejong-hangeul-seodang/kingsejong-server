@@ -53,12 +53,12 @@ public class AdminContentController {
 
     @Operation(summary = "영어 번역·뜻 채우기",
             description = "보이는 K팝·K드라마 콘텐츠 중 자막 번역·쓸 글 뜻이 빈 것을 Gemini로 한 콘텐츠씩 채운다. "
-                    + "본문은 빼도 된다 (overwrite=false, limit=30, dryRun=false). Gemini 키가 없으면 503")
+                    + "본문은 빼도 된다 (overwrite=false, limit=30, dryRun=false). 응답 lastId를 afterId로 넘기면 이어서. Gemini 키가 없으면 503")
     @PostMapping("/contents/translations")
     public TranslationBackfillResponse backfillTranslations(@Valid @RequestBody(required = false) TranslationBackfillRequest request) {
-        TranslationBackfillRequest r = request != null ? request : new TranslationBackfillRequest(null, null, null);
+        TranslationBackfillRequest r = request != null ? request : new TranslationBackfillRequest(null, null, null, null);
         return contentTranslator.backfill(Boolean.TRUE.equals(r.overwrite()),
                 r.limit() != null ? r.limit() : TranslationBackfillRequest.DEFAULT_LIMIT,
-                Boolean.TRUE.equals(r.dryRun()));
+                Boolean.TRUE.equals(r.dryRun()), r.afterId());
     }
 }
