@@ -54,6 +54,11 @@ public class ContentLine {
         this.sortOrder = sortOrder;
     }
 
+    /** 영어 번역을 넣는다 (자동 번역 채우기). */
+    public void fillTranslation(String translation) {
+        this.translation = translation;
+    }
+
     void assignContent(Content content) {
         this.content = content;
     }

@@ -13,6 +13,7 @@ import java.util.List;
  * 유튜브 영상으로 콘텐츠 만들기. url·mode·taste만 넣으면 나머지는 자막에서 추천한다.
  * startSec·endSec는 둘 다 주거나 둘 다 빼고(자동), tasks는 난이도별로 직접 넣으면 추천값 대신 쓴다.
  * lines를 주면 자막 대신 쓴다 (자막이 없거나 영어 번역을 넣을 때). 이때는 startSec·endSec도 같이 준다.
+ * 줄 translation·쓸 글 meaning을 빼면 Gemini로 채운다 (GEMINI_API_KEY가 있을 때. 안 되면 빈 채로 만든다).
  * dryRun = true면 저장하지 않고 만들어질 모양만 돌려준다.
  */
 public record YoutubeImportRequest(
@@ -32,7 +33,7 @@ public record YoutubeImportRequest(
     public record Tasks(@Valid Task beginner, @Valid Task intermediate, @Valid Task advanced) {
     }
 
-    /** target은 엔진 규칙대로 (초보 띄어쓰기 없는 단어, 중수 3어절 이하, 고수 20칸 이하). meaning은 초보 뜻. */
+    /** target은 엔진 규칙대로 (초보 띄어쓰기 없는 단어, 중수 3어절 이하, 고수 20칸 이하). meaning은 영어 뜻 (모든 난이도). 빼면 Gemini로 채운다. */
     public record Task(@NotBlank @Size(max = 20) String target, @Size(max = 100) String meaning) {
     }
 

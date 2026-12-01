@@ -8,6 +8,7 @@ import com.kingsejong.domain.content.entity.ContentKind;
 import com.kingsejong.domain.content.entity.ContentLine;
 import com.kingsejong.domain.content.repository.ContentRepository;
 import com.kingsejong.domain.content.seed.ContentSeeder;
+import com.kingsejong.domain.content.translate.ContentTranslator;
 import com.kingsejong.domain.content.youtube.dto.YoutubeImportRequest;
 import com.kingsejong.domain.content.youtube.dto.YoutubeImportResponse;
 import com.kingsejong.domain.content.youtube.dto.YoutubePreviewResponse;
@@ -53,6 +54,7 @@ public class YoutubeContentService {
     private final TransactionTemplate transactionTemplate;
     private final ObjectMapper objectMapper;
     private final JdbcTemplate jdbcTemplate;
+    private final ContentTranslator contentTranslator;
 
     public YoutubePreviewResponse preview(String url) {
         YoutubeVideo video = youtubeClient.fetch(YoutubeVideoId.parse(url));
@@ -102,7 +104,7 @@ public class YoutubeContentService {
                 given.add(new YoutubeVideo.Line(l.startSec(), l.endSec(), l.text().trim()));
             }
             window = new SubtitleStudyPicker.Window(request.startSec(), request.endSec(), given);
-            request.lines().forEach(l -> translations.add(l.translation() != null ? l.translation().trim() : null));
+            request.lines().forEach(l -> translations.add(blankToNull(l.translation())));
         } else {
             List<YoutubeVideo.Line> all = video.captions() != null ? video.captions().lines() : List.of();
             window = SubtitleStudyPicker.window(all, request.startSec(), request.endSec(), video.lengthSec())
@@ -128,7 +130,8 @@ public class YoutubeContentService {
             } catch (IllegalStateException e) {
                 throw invalid("tasks." + stage.getCode(), e.getMessage());
             }
-            String meaning = stage == Stage.BEGINNER && given != null ? given.meaning() : null;
+            // 뜻은 직접 준 것 우선 (모든 난이도). 없으면 아래에서 Gemini로 채운다
+            String meaning = given != null ? blankToNull(given.meaning()) : null;
             tasks.put(stage, new YoutubeImportResponse.Task(target, meaning, given != null ? "request" : "subtitle"));
         }
 
@@ -143,6 +146,22 @@ public class YoutubeContentService {
             lines.add(new YoutubeImportResponse.Line(fitLine(l.text()), l.startSec(), l.endSec(),
                     i < translations.size() ? translations.get(i) : null));
         }
+
+        // 2-1. 영어 번역·뜻: 빈 것만 Gemini로 채운다 (dryRun도 미리 보이게). 트랜잭션 밖. 안 되면 빈 채로 만든다
+        Map<Stage, String> targets = new EnumMap<>(Stage.class);
+        Map<Stage, String> meanings = new EnumMap<>(Stage.class);
+        tasks.forEach((stage, t) -> {
+            targets.put(stage, t.target());
+            meanings.put(stage, t.meaning());
+        });
+        ContentTranslator.Result translated = contentTranslator.fill(
+                lines.stream().map(YoutubeImportResponse.Line::text).toList(),
+                lines.stream().map(YoutubeImportResponse.Line::translation).toList(), targets, meanings, false);
+        for (int i = 0; i < lines.size(); i++) {
+            YoutubeImportResponse.Line l = lines.get(i);
+            lines.set(i, new YoutubeImportResponse.Line(l.text(), l.startSec(), l.endSec(), translated.translations().get(i)));
+        }
+        tasks.replaceAll((stage, t) -> new YoutubeImportResponse.Task(t.target(), translated.meanings().get(stage), t.source()));
 
         // 3. 저장 (dryRun이면 안 함). 관리자 만들기는 한 번에 하나씩 (같은 key·취향 동시 생성, sortOrder 겹침 방지)
         return transactionTemplate.execute(status -> {
@@ -205,6 +224,10 @@ public class YoutubeContentService {
         }
         String fitted = SubtitleStudyPicker.fit(text, MAX_LINE);
         return fitted.isEmpty() ? text.substring(0, MAX_LINE) : fitted;
+    }
+
+    private static String blankToNull(String value) {
+        return value == null || value.isBlank() ? null : value.trim();
     }
 
     private static YoutubeImportRequest.Task given(YoutubeImportRequest.Tasks tasks, Stage stage) {
