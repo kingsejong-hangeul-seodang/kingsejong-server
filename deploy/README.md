@@ -50,7 +50,7 @@ cp .env.example .env
 | `API_DOMAIN` | `api.movingun.shop`. DNS가 아직이면 공인 IP로 `152-67-1-2.sslip.io` (점을 `-`로). 인증서는 자동 |
 | `CORS_ALLOWED_ORIGINS` | 프론트 주소 `https://hangeul-seodang.netlify.app`. 여러 개면 쉼표 |
 | `DB_PASSWORD`, `JWT_SECRET`, `ADMIN_KEY` | 무작위 값 |
-| `GEMINI_API_KEY` | 엔진 팀에게 받기. 킹세종 말풍선과 글자 2차 읽기용. 없으면 정해 둔 말풍선, 엔진 인식만 |
+| `GEMINI_API_KEY` | 엔진 팀에게 받기. 엔진(킹세종 말풍선, 글자 2차 읽기)과 서버(콘텐츠 영어 번역·뜻 채우기)가 같이 씀. 없으면 정해 둔 말풍선, 엔진 인식만, 번역 없이 콘텐츠 만들기 |
 | `LLM_READ` | `on`이면 애매한 칸의 손글씨 그림을 Gemini에게 다시 읽힘 (그림이 Google로 감, 무료 등급은 서비스 개선에 쓰일 수 있음). 싫으면 `off` |
 
 엔진 채점은 최악일 때 판정(약 3초) + 2차 읽기(3초) + 말풍선(5초)이라, 서버는 엔진을 15초까지 기다립니다 (`ENGINE_READ_TIMEOUT`). Gemini 대기 시간을 늘리면 이 값도 같이 늘립니다.
@@ -103,12 +103,31 @@ scripts/create-accounts.sh 3 "시연"      # 시연 1~3
 | --- | --- |
 | 최신 코드로 다시 배포 | `scripts/update.sh` (서버 `main`, 엔진 `main`. 헬스체크가 실패하면 직전 이미지로 되돌림). main push는 GitHub Actions `Deploy`가 자동으로 부름 |
 | 엔진 획 추출이 바뀜 | `scripts/engine-data.sh` |
+| 비어 있는 영어 번역·뜻 채우기 | 아래 "영어 번역·뜻 채우기" |
 | DB 백업 | `scripts/backup-db.sh` (최근 14개). 매일: `crontab -e`에 `0 4 * * * ~/kingsejong/kingsejong-server/deploy/scripts/backup-db.sh` |
 | 로그 | `docker compose logs -f server` / `engine` / `caddy` |
 | 다시 켜기 | `docker compose restart server` |
 | 전부 내리기 (DB는 남음) | `docker compose down` |
 
-## 7. 알아 둘 것
+## 7. 영어 번역·뜻 채우기
+
+콘텐츠의 자막 줄 영어 번역(`lines[].translation`)과 난이도별 쓸 글 뜻(`task.meaning`)은 서버가 Gemini로 채웁니다 (`GEMINI_API_KEY`).
+
+- 유튜브로 콘텐츠를 만들 때 빈 값만 자동으로 채웁니다. 요청에 직접 넣은 번역·뜻이 우선이고, Gemini가 안 되면 번역 없이 만듭니다.
+- 이미 있는 콘텐츠는 관리자 API로 한 번 채웁니다. 보이는 K팝·K드라마 콘텐츠 중 빈 값이 있는 것만, 한 콘텐츠씩 차례로 부릅니다.
+  ```bash
+  # 먼저 저장 없이 확인 (dryRun)
+  curl -X POST https://<API_DOMAIN>/api/v1/admin/contents/translations \
+    -H "X-Admin-Key: $ADMIN_KEY" -H "Content-Type: application/json" \
+    -d '{"dryRun": true, "limit": 5}'
+  # 채우기 (본문을 빼면 overwrite=false, limit=30, dryRun=false)
+  curl -X POST https://<API_DOMAIN>/api/v1/admin/contents/translations -H "X-Admin-Key: $ADMIN_KEY"
+  ```
+  응답의 `contents`에 콘텐츠마다 채운 값이 나오니 눈으로 확인합니다. `failed`가 있으면 다시 부르면 그것만 다시 합니다 (`limit`개씩이라 많으면 여러 번).
+- 이미 있는 값은 바꾸지 않습니다. 사람이 넣은 값까지 새로 만들려면 `"overwrite": true` (조심).
+- 키가 없으면 503을 돌려줍니다. 시드 콘텐츠도 채운 값이 서버를 다시 켜도 남습니다 (시드 JSON에 값이 없을 때).
+
+## 8. 알아 둘 것
 
 - **`SPRING_PROFILES_ACTIVE=prod`가 꼭 들어가야 합니다.** 이미지와 compose 둘 다에 넣어 두었습니다. 빠지면 로컬 기본값(로컬 DB 주소, 공개된 관리자 키)으로 뜹니다.
 - prod에서는 Swagger가 꺼져 있습니다. 관리자 API(유튜브 콘텐츠 만들기)는 프론트 개발 도구(`?tools=youtube`)를 `VITE_API_BASE_URL`을 배포 주소로 두고 쓰거나 curl로 부릅니다.
