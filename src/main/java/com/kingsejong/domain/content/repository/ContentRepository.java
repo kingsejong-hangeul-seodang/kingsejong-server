@@ -3,6 +3,7 @@ package com.kingsejong.domain.content.repository;
 import com.kingsejong.domain.content.entity.Content;
 import com.kingsejong.global.common.Mode;
 import com.kingsejong.global.common.Stage;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -31,4 +32,18 @@ public interface ContentRepository extends JpaRepository<Content, Long> {
             order by c.sortOrder asc, c.id asc
             """)
     List<Content> findAllByModeAndStage(@Param("mode") Mode mode, @Param("stage") Stage stage);
+
+    /**
+     * 자동 번역 채우기 대상 (보이는 콘텐츠, 모드는 modes 중). overwrite가 아니면 줄 번역이나 쓸 글 뜻이 하나라도 빈 것만.
+     */
+    @Query("""
+            select c.id from Content c
+            where c.active = true and c.mode in :modes
+              and (:overwrite = true
+                   or exists (select l.id from ContentLine l where l.content = c and (l.translation is null or trim(l.translation) = ''))
+                   or exists (select t.id from ContentTask t where t.content = c and (t.meaning is null or trim(t.meaning) = '')))
+            order by c.id asc
+            """)
+    List<Long> findTranslationTargets(@Param("modes") Collection<Mode> modes, @Param("overwrite") boolean overwrite,
+                                      Pageable pageable);
 }

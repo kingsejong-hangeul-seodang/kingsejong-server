@@ -40,7 +40,7 @@ public record ContentDetailResponse(
     public record Speech(String text, String lang) {
     }
 
-    /** 이 난이도에서 쓸 것. dictation(고수)이면 프론트는 target을 화면에 보여 주지 않는다. */
+    /** 이 난이도에서 쓸 것. dictation(고수)이면 프론트는 target을 화면에 보여 주지 않는다. meaning은 영어 뜻 (모든 난이도, 없으면 null). */
     public record Task(
             Stage stage,
             String writeMode,
@@ -58,7 +58,7 @@ public record ContentDetailResponse(
                     task.getStage(),
                     task.getStage().getWriteMode(),
                     task.getTarget(),
-                    task.getStage() == Stage.BEGINNER ? task.getMeaning() : null,
+                    task.getMeaning(),
                     task.cellCount(),
                     task.wordGroups(),
                     speech

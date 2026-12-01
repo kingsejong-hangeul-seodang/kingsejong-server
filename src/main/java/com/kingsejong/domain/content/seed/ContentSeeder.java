@@ -33,6 +33,7 @@ import java.util.stream.Collectors;
  * 서버가 켜질 때마다 key로 찾아서 있으면 덮어쓰고 없으면 만든다 (upsert). JSON만 고치고 다시 켜면 반영된다.
  * JSON에서 지운 콘텐츠는 DB에서 지우지 않는다 (쓰기 기록이 가리키고 있을 수 있음). 관리자 API는 1차 범위 밖.
  * 정답 문장이 교정 엔진 규칙에 안 맞으면 서버가 켜지지 않는다 (시드 실수를 바로 알기 위해).
+ * 시드에 영어 번역·뜻이 없으면 DB에 있던 값(관리자 번역 채우기로 넣은 것)을 그대로 둔다 (같은 줄·같은 쓸 글일 때만).
  */
 @Slf4j
 @Order(2) // 취향 시드(TasteSeeder) 다음
@@ -92,18 +93,26 @@ public class ContentSeeder implements ApplicationRunner {
                     seed.situation(), sortOrder, tasteId);
 
             List<LineSeed> lines = seed.lines() != null ? seed.lines() : List.of();
+            List<ContentLine> oldLines = content.getLines();
             List<ContentLine> newLines = new ArrayList<>();
             for (int i = 0; i < lines.size(); i++) {
                 LineSeed line = lines.get(i);
+                String translation = line.translation();
+                if (translation == null && i < oldLines.size() && oldLines.get(i).getText().equals(line.text())) {
+                    translation = oldLines.get(i).getTranslation();
+                }
                 newLines.add(ContentLine.builder()
                         .text(line.text()).startSec(line.startSec()).endSec(line.endSec())
-                        .translation(line.translation()).sortOrder(i + 1)
+                        .translation(translation).sortOrder(i + 1)
                         .build());
             }
             content.replaceLines(newLines);
 
             for (TaskSeed task : seed.tasks()) {
-                content.putTask(task.stage(), task.target(), task.meaning(), task.title());
+                String meaning = task.meaning() != null ? task.meaning() : content.taskOf(task.stage())
+                        .filter(old -> old.getTarget().equals(task.target()))
+                        .map(ContentTask::getMeaning).orElse(null);
+                content.putTask(task.stage(), task.target(), meaning, task.title());
             }
             content.retainTasks(seed.tasks().stream().map(TaskSeed::stage).collect(Collectors.toSet()));
             contentRepository.save(content);

@@ -1,5 +1,8 @@
 package com.kingsejong.domain.content.youtube;
 
+import com.kingsejong.domain.content.translate.ContentTranslator;
+import com.kingsejong.domain.content.translate.dto.TranslationBackfillRequest;
+import com.kingsejong.domain.content.translate.dto.TranslationBackfillResponse;
 import com.kingsejong.domain.content.youtube.dto.YoutubeImportRequest;
 import com.kingsejong.domain.content.youtube.dto.YoutubeImportResponse;
 import com.kingsejong.domain.content.youtube.dto.YoutubePreviewRequest;
@@ -17,7 +20,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
-/** 관리자: 유튜브 영상으로 학습 콘텐츠 만들기. 헤더 X-Admin-Key 필요. */
+/** 관리자: 유튜브 영상으로 학습 콘텐츠 만들기, 영어 번역·뜻 채우기. 헤더 X-Admin-Key 필요. */
 @Tag(name = "Admin", description = "관리자 (X-Admin-Key)")
 @RestController
 @RequiredArgsConstructor
@@ -25,6 +28,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class AdminContentController {
 
     private final YoutubeContentService youtubeContentService;
+    private final ContentTranslator contentTranslator;
 
     @Operation(summary = "유튜브 미리 보기", description = "영상 정보, 한국어 자막 전체, 추천 구간·쓸 글")
     @PostMapping("/youtube/preview")
@@ -45,5 +49,16 @@ public class AdminContentController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void deactivate(@PathVariable Long contentId) {
         youtubeContentService.deactivate(contentId);
+    }
+
+    @Operation(summary = "영어 번역·뜻 채우기",
+            description = "보이는 K팝·K드라마 콘텐츠 중 자막 번역·쓸 글 뜻이 빈 것을 Gemini로 한 콘텐츠씩 채운다. "
+                    + "본문은 빼도 된다 (overwrite=false, limit=30, dryRun=false). Gemini 키가 없으면 503")
+    @PostMapping("/contents/translations")
+    public TranslationBackfillResponse backfillTranslations(@Valid @RequestBody(required = false) TranslationBackfillRequest request) {
+        TranslationBackfillRequest r = request != null ? request : new TranslationBackfillRequest(null, null, null);
+        return contentTranslator.backfill(Boolean.TRUE.equals(r.overwrite()),
+                r.limit() != null ? r.limit() : TranslationBackfillRequest.DEFAULT_LIMIT,
+                Boolean.TRUE.equals(r.dryRun()));
     }
 }
