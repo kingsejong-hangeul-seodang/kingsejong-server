@@ -51,7 +51,7 @@ public class ContentTask {
     @Column(nullable = false, length = 20)
     private String target;
 
-    /** 초보 단어 뜻 (B-11). 초보가 아니면 null. */
+    /** 쓸 글의 영어 뜻 (B-11). 초보는 단어 뜻("dawn, daybreak"), 중수·고수는 구·문장 번역. 없으면 null. */
     @Column(length = 100)
     private String meaning;
 
@@ -74,6 +74,11 @@ public class ContentTask {
         this.target = target;
         this.meaning = meaning;
         this.title = title;
+    }
+
+    /** 영어 뜻을 넣는다 (자동 번역 채우기). */
+    public void fillMeaning(String meaning) {
+        this.meaning = meaning;
     }
 
     void assignContent(Content content) {
