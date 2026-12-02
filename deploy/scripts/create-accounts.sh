@@ -2,6 +2,7 @@
 # 배포용 로그인 코드를 만든다 (회원가입이 없어서 팀이 코드를 나눠 준다).
 #   scripts/create-accounts.sh 10            → 이름 "학습자 1~10", 코드 DGU-XXXXXX 10개
 #   scripts/create-accounts.sh 3 "시연"      → 이름 "시연 1~3"
+#   CONSENT=off scripts/create-accounts.sh 3 → 쓴 글씨 저장 동의를 끈 채로 (기본은 동의 켬)
 # 코드는 헷갈리는 글자(0 O 1 I)를 뺀 무작위 6자리. 만든 코드는 화면에 한 번만 보이니 따로 적어 둔다.
 # 서버가 한 번은 떠서 users 테이블이 있어야 한다.
 set -euo pipefail
@@ -9,6 +10,12 @@ cd "$(dirname "$0")/.."
 
 COUNT="${1:-10}"
 NAME="${2:-학습자}"
+# 쓴 글씨(필기 원본) 저장 동의. 기본은 켬, 끄려면 CONSENT=off
+case "${CONSENT:-on}" in
+  on) CONSENT_SQL=true ;;
+  off) CONSENT_SQL=false ;;
+  *) echo "CONSENT 는 on 또는 off" >&2; exit 1 ;;
+esac
 if ! [[ "$COUNT" =~ ^[0-9]+$ ]] || [ "$COUNT" -lt 1 ] || [ "$COUNT" -gt 200 ]; then
   echo "개수는 1~200: scripts/create-accounts.sh 10" >&2
   exit 1
@@ -32,7 +39,7 @@ for i in $(seq 1 "$COUNT"); do
     code+="${ALPHABET:$((byte % 32)):1}"
   done
   name="${NAME//\'/} ${i}"
-  values+="${values:+,}('${name}', '${code}', 'KO', false, false, 0, 0, 0, now(), now())"
+  values+="${values:+,}('${name}', '${code}', 'KO', ${CONSENT_SQL}, false, 0, 0, 0, now(), now())"
 done
 
 docker compose exec -T postgres psql -v ON_ERROR_STOP=1 -q -At \
