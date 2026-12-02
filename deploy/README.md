@@ -93,6 +93,7 @@ curl https://<API_DOMAIN>/api/v1/health
 ```bash
 scripts/create-accounts.sh 10            # 학습자 1~10, DGU-XXXXXX
 scripts/create-accounts.sh 3 "시연"      # 시연 1~3
+CONSENT=off scripts/create-accounts.sh 3 # 쓴 글씨 저장 동의를 끈 채로 (기본은 동의 켬)
 ```
 
 코드는 이때 한 번만 화면에 나옵니다. 팀에 나눠 줄 표에 바로 옮겨 두세요.
