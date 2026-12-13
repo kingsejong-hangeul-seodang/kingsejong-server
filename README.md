@@ -66,7 +66,7 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 | `GEMINI_API_KEY` | 없음 | 콘텐츠 자막 영어 번역·뜻 자동 채우기. 없으면 번역 없이 만듭니다 |
 | `JWT_SECRET`, `ADMIN_KEY` | 로컬용 기본값 | 배포(prod)에서는 필수 |
 
-배포 서버 구성은 [deploy/README.md](deploy/README.md)에 있습니다.
+API 명세는 [docs/API.md](docs/API.md), 배포 서버 구성은 [deploy/README.md](deploy/README.md)에 있습니다.
 
 콘텐츠는 `src/main/resources/seed/contents.json`이 원본입니다. 고치고 서버를 다시 켜면 반영되고, DB에서 직접 고친 값은 덮어써집니다.
 
